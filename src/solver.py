@@ -1,0 +1,51 @@
+import os
+import time
+from typing import List
+
+from packer import Packer, NoValidPositioningException
+from piece import Piece
+from pieceSet import createPieceSet
+from pager import Pager
+from solveParam import SolveParam
+import utils
+
+def solve(param: SolveParam, dataSource, debug=False):
+    pieces = _readDataset(dataSource, param.dataset)
+    pieceSet = createPieceSet(pieces, param.pieceSet)
+    packer = Packer(param)
+    pager = Pager(param.pageSize, param.dtheta)
+
+    startTime = time.time()
+    iteration = 1
+    while pieceSet.size() > 1:
+        iterationStart = time.time()
+
+        try:
+            piece1, piece2 = pieceSet.getAndRemovePiecesToPack()
+            concatenatedPiece = packer.pack(piece1, piece2, debug=debug)
+            pieceSet.addPiece(concatenatedPiece)
+        except NoValidPositioningException:
+            pager.addPiece(piece1)
+            pieceSet.addPiece(piece2)
+
+        iterationEnd = time.time()
+        print(f"iteration {iteration} duration {iterationEnd - iterationStart}")
+        iteration += 1
+
+    pager.addPiece(pieceSet.getLastPiece())
+
+    endTime = time.time()
+    print(f"total duration {endTime - startTime}")
+
+    return pager.getPages()
+
+def _readDataset(source, dataset) -> List[Piece]:
+    datasetDir = source + dataset
+    images = os.listdir(datasetDir)
+
+    pieces = []
+    for img in images:
+        imagePath = f"{datasetDir}/{img}"
+        pieces.append(Piece(imagePath=imagePath))
+
+    return pieces
