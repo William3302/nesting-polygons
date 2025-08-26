@@ -115,28 +115,28 @@ def plotPiece(piece, title='plotPiece', figsize=(3, 3)):
 
     plt.show()
 
-def plotPage(piece, pagesize, title='page', figsize=(6, 6)):
+def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6)):
     # Create plot
     fig, ax = plt.subplots(figsize=figsize)
 
     # Plot each polygon
-    components = piece.components
-    if type(piece.components) == Polygon:
-        components = [piece.components]
+    images = piece.images
+    if type(piece.images) == Polygon:
+        images = [piece.images]
     else:
-        components = list(piece.components.geoms)
-    for component in components:
-        x, y = component.exterior.xy
+        images = list(piece.images.geoms)
+    for image in images:
+        x, y = image.exterior.xy
         ax.plot(x, y, 'b-', linewidth=2)
 
-        for interior in component.interiors:
+        for interior in image.interiors:
             ix, iy = interior.xy
             ax.plot(ix, iy, 'b-', linewidth=2)
 
     ax.set_xlabel("X-axis")
     ax.set_ylabel("Y-axis")
-    ax.set_xlim(0, pagesize[0])
-    ax.set_ylim(0, pagesize[1])
+    ax.set_xlim(0, pagesize[0]*dpi/96*3.7795)
+    ax.set_ylim(0, pagesize[1]*dpi/96*3.7795)
     ax.set_autoscale_on(False)
     ax.set_aspect('equal')
     ax.set_title(title)

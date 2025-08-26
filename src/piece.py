@@ -86,16 +86,20 @@ class PackingPoly:
         return dy
 
 class Piece(PackingPoly):
-    def __init__(self, polygon: Polygon = None, imagePath = ''):
+    def __init__(self, polygon: Polygon = None, componentPath = '', imagePath = '', dpi=96.0):
         if polygon is not None:
             super().__init__(polygon)
         else:
-            self._setPolygonFromImage(imagePath)
+            self._setPolygonFromImage(componentPath)
+
+        if imagePath != '':
+            self.images = MultiPolygon([getPolygonFromImage(imagePath)])
+            self.alpha = dpi/96 * 3.7795
 
         self.components = MultiPolygon([self.polygon])
 
-    def _setPolygonFromImage(self, imagePath):
-        super().__init__(getPolygonFromImage(imagePath))
+    def _setPolygonFromImage(self, path):
+        super().__init__(getPolygonFromImage(path))
 
     def getComponentsArea(self):
         area = 0
@@ -111,10 +115,14 @@ class Piece(PackingPoly):
     def translate(self, xoff=0, yoff=0):
         super().translate(xoff, yoff)
         self.components = affinity.translate(self.components, xoff, yoff)
+        if self.images != None:
+            self.images = affinity.translate(self.images, xoff*self.alpha, yoff*self.alpha)
 
     def rotate(self, angle):
         super().rotate(angle)
         self.components = affinity.rotate(self.components, angle, "center")
+        if self.images != None:
+            self.images = affinity.rotate(self.images, angle, "center")
 
     def setToOrigin(self):
         minx, miny, _, _ = self.getBounds()
@@ -125,4 +133,7 @@ def concatenatePiece(piece1: "Piece", piece2: "Piece"):
     ch = ConcaveHull(np.array(boundary))
     concatenatedPiece = Piece(polygon=ch.getConcaveHull())
     concatenatedPiece.components = unary_union([piece1.components, piece2.components])
+    if piece1.images != None and piece2.images != None:
+        concatenatedPiece.images = unary_union([piece1.images, piece2.images])
+        concatenatedPiece.alpha = piece1.alpha
     return concatenatedPiece

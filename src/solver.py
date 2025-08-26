@@ -41,11 +41,13 @@ def solve(param: SolveParam, dataSource, debug=False):
 
 def _readDataset(source, dataset) -> List[Piece]:
     datasetDir = source + dataset
-    images = os.listdir(datasetDir)
+    allPaths = os.listdir(datasetDir)
+    images = [f for f in allPaths if os.path.isfile(os.path.join(datasetDir, f))]
 
     pieces = []
     for img in images:
-        imagePath = f"{datasetDir}/{img}"
-        pieces.append(Piece(imagePath=imagePath))
+        componentPath = f"{datasetDir}/{img}"
+        imagePath = f"{datasetDir}/original/{img}"
+        pieces.append(Piece(componentPath=componentPath, imagePath=imagePath))
 
     return pieces

@@ -3,6 +3,7 @@ from solver import solve
 from piece import Piece
 import utils
 
+# Default page size is A4
 PAGE_SIZE = (210, 297)
 
 def getBoundingBoxArea(piece: "Piece"):
@@ -11,7 +12,7 @@ def getBoundingBoxArea(piece: "Piece"):
     return bbox_area
 
 if __name__ == '__main__':
-    params = [SolveParam('mediumHarryPotter', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE)]
+    params = [SolveParam('mediumHarryPotter', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96)]
 
     results = []
     source = './dataset/'
@@ -22,5 +23,5 @@ if __name__ == '__main__':
     for param, result in results:
         page = 1
         for piece in result:
-            utils.plotPage(piece, PAGE_SIZE, title=f'{param.dataset} page {page}')
+            utils.plotPage(piece, PAGE_SIZE, 96, title=f'{param.dataset} page {page}')
             page += 1
