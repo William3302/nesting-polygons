@@ -115,9 +115,12 @@ def plotPiece(piece, title='plotPiece', figsize=(3, 3)):
 
     plt.show()
 
-def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6)):
+def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile=''):
     # Create plot
-    fig, ax = plt.subplots(figsize=figsize)
+    fig, ax = plt.subplots()
+
+    if exportFile != '':
+        ax = fig.add_axes([0, 0, 1, 1])
 
     # Plot each polygon
     images = piece.images
@@ -133,13 +136,22 @@ def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6)):
             ix, iy = interior.xy
             ax.plot(ix, iy, 'b-', linewidth=2)
 
-    ax.set_xlabel("X-axis")
-    ax.set_ylabel("Y-axis")
-    ax.set_xlim(0, pagesize[0]*dpi/96*3.7795)
-    ax.set_ylim(0, pagesize[1]*dpi/96*3.7795)
+    xlim = pagesize[0]*dpi/96*3.7795
+    ylim = pagesize[1]*dpi/96*3.7795
+    ax.set_xlim(0, xlim)
+    ax.set_ylim(0, ylim)
     ax.set_autoscale_on(False)
     ax.set_aspect('equal')
-    ax.set_title(title)
-    ax.grid(True)
 
-    plt.show()
+    if exportFile == '':
+        ax.set_xlabel("X-axis")
+        ax.set_ylabel("Y-axis")
+        ax.set_title(title)
+        ax.grid(True)
+        plt.show()
+    
+
+    fig.set_size_inches(xlim/96, ylim/96)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    plt.savefig(f'./results/{exportFile}', format='svg', bbox_inches=None, dpi=96)
