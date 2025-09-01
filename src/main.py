@@ -17,7 +17,7 @@ if __name__ == '__main__':
     results = []
     source = './dataset/'
     for param in params:
-        param.setMetricTypes('dtw', 'centroid')
+        param.setMetricTypes('modified_dtw', 'centroid')
         results.append((param, solve(param, source, debug=False)))
 
     for param, result in results:

@@ -149,6 +149,7 @@ def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile=''):
         ax.set_title(title)
         ax.grid(True)
         plt.show()
+        return
     
 
     fig.set_size_inches(xlim/96, ylim/96)

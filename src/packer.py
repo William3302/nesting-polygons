@@ -119,7 +119,7 @@ class Packer:
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:
-        case 'dtw':
+        case 'modified_dtw':
           l1 = list(upper.lowerJoint)
           l2 = list(lower.upperJoint)
           start_x = max(l1[0][0], l2[0][0])
@@ -128,8 +128,13 @@ def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
           l2 = [p for p in l2 if start_x <= p[0] <= end_x]
           dtw, _ = fastdtw(l1, l2)
           n = len(l1 + l2)
-          dtw /= n / n
-          utils.plotMultipolygon([lower.polygon, upper.polygon], points=l1+l2, title=f'dtw={dtw}')
+          if n <= 10:
+              dtw = float('inf')
+          dtw /= n ** 2
+          # utils.plotMultipolygon([lower.polygon, upper.polygon], points=l1+l2, title=f'dtw={dtw}')
+          return dtw
+        case 'dtw':
+          dtw, _ = fastdtw(upper.lowerJoint, lower.upperJoint)
           return dtw
         case 'centroid':
             return computeDistanceBetweenCentroids(upper, lower)
