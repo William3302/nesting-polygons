@@ -4,9 +4,9 @@ from shapely import affinity
 import numpy as np
 from typing import List
 
-from concaveHull import ConcaveHull, getPolygonFromImage
-from joint import extractLowerJoint, extractUpperJoint
-import utils
+from src.concaveHull import ConcaveHull, getPolygonFromImage
+from src.joint import extractLowerJoint, extractUpperJoint
+import src.utils as utils
 
 class PackingPoly:
     def __init__(self, polygon: Polygon):

@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List, Tuple
 
-from piece import Piece
-import utils
+from src.piece import Piece
+import src.utils as utils
 
 
 class UnknownOrderingHeuristicError(Exception):

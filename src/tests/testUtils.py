@@ -3,7 +3,10 @@ from src.concaveHull import getPolygonFromImage
 
 def readPolygons(dataset: str, sourcePath: str):
     datasetDir = sourcePath + dataset
-    images = os.listdir(datasetDir)
+    images = [
+        f for f in os.listdir(datasetDir)
+        if os.path.isfile(os.path.join(datasetDir, f))
+    ]
 
     polygons = []
     for img in images:

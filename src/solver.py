@@ -2,12 +2,12 @@ import os
 import time
 from typing import List
 
-from packer import Packer, NoValidPositioningException
-from piece import Piece
-from pieceSet import createPieceSet
-from pager import Pager
-from solveParam import SolveParam
-import utils
+from src.packer import Packer, NoValidPositioningException
+from src.piece import Piece
+from src.pieceSet import createPieceSet
+from src.pager import Pager
+from src.solveParam import SolveParam
+import src.utils as utils
 
 def solve(param: SolveParam, dataSource, debug=False):
     pieces = _readDataset(dataSource, param.dataset)

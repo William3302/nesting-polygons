@@ -1,6 +1,7 @@
 from typing import List, Tuple
-from piece import Piece
-import utils
+
+from src.piece import Piece
+import src.utils as utils
 
 class Pager:
     def __init__(self, pageSize: Tuple, dtheta):

@@ -115,7 +115,7 @@ def plotPiece(piece, title='plotPiece', figsize=(3, 3)):
 
     plt.show()
 
-def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile=''):
+def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile='', folder='./results'):
     # Create plot
     fig, ax = plt.subplots()
 
@@ -155,4 +155,4 @@ def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile=''):
     fig.set_size_inches(xlim/96, ylim/96)
     ax.set_xticks([])
     ax.set_yticks([])
-    plt.savefig(f'./results/{exportFile}', format='svg', bbox_inches=None, dpi=96)
+    plt.savefig(f'{folder}/{exportFile}', format='svg', bbox_inches=None, dpi=96)

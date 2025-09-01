@@ -47,11 +47,14 @@ def plotMultipolygon(multipolygon, points=None, title='plotMultipolygon', figsiz
             if not group:
                 continue
             px, py = zip(*group)
+            label = 'joint'
+            if i == 0:
+                label = 'boundary points'
             ax.plot(
                 px, py, 'o',
                 color=colors[i % len(colors)],
                 markersize=5,
-                label=f'Points Group {i+1}'
+                label=label
             )
 
     ax.set_xlabel("X-axis")

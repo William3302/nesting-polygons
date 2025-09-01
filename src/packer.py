@@ -2,9 +2,9 @@ import numpy as np
 import copy
 from fastdtw import fastdtw
 
-from piece import concatenatePiece, Piece, PackingPoly
-from solveParam import SolveParam
-import utils
+from src.piece import concatenatePiece, Piece, PackingPoly
+from src.solveParam import SolveParam
+import src.utils as utils
 
 class NoValidPositioningException(Exception):
     def __init__(self, message="A valid piece positioning could not be found."):
@@ -119,7 +119,7 @@ class Packer:
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:
-        case 'modified_dtw':
+        case 'modifdtw':
           l1 = list(upper.lowerJoint)
           l2 = list(lower.upperJoint)
           start_x = max(l1[0][0], l2[0][0])

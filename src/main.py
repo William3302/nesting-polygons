@@ -1,7 +1,7 @@
-from solveParam import SolveParam
-from solver import solve
-from piece import Piece
-import utils
+from src.solveParam import SolveParam
+from src.solver import solve
+from src.piece import Piece
+import src.utils as utils
 
 # Default page size is A4
 PAGE_SIZE = (210, 297)
@@ -17,7 +17,7 @@ if __name__ == '__main__':
     results = []
     source = './dataset/'
     for param in params:
-        param.setMetricTypes('modified_dtw', 'centroid')
+        param.setMetricTypes('modifdtw', 'centroid')
         results.append((param, solve(param, source, debug=False)))
 
     for param, result in results:
