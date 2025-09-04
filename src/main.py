@@ -12,12 +12,12 @@ def getBoundingBoxArea(piece: "Piece"):
     return bbox_area
 
 if __name__ == '__main__':
-    params = [SolveParam('smallHarryPotter', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96)]
+    params = [SolveParam('harryPotter', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96)]
 
     results = []
     source = './dataset/'
     for param in params:
-        param.setMetricTypes('modifdtw', 'centroid')
+        param.setMetricTypes('modifdtw', 'density')
         results.append((param, solve(param, source, debug=False)))
 
     for param, result in results:

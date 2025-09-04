@@ -6,6 +6,8 @@ from src.piece import concatenatePiece, Piece, PackingPoly
 from src.solveParam import SolveParam
 import src.utils as utils
 
+INF = 100000000
+
 class NoValidPositioningException(Exception):
     def __init__(self, message="A valid piece positioning could not be found."):
         super().__init__(message)
@@ -41,7 +43,7 @@ class Packer:
         bestDyUpper = 0
         bestDthetaLower = 0
         bestDthetaUpper = 0
-        bestMetric = float('inf')
+        bestMetric = INF
 
         found = False
 
@@ -75,7 +77,7 @@ class Packer:
         minxUpper, _, maxxUpper, _ = upper.getBounds()
         bestDx = 0
         bestDy = 0
-        bestMetric = float('inf')
+        bestMetric = INF
         found = False
 
 
@@ -129,7 +131,7 @@ def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
           dtw, _ = fastdtw(l1, l2)
           n = len(l1 + l2)
           if n <= 10:
-              dtw = float('inf')
+              dtw = INF / 2
           dtw /= n ** 2
           # utils.plotMultipolygon([lower.polygon, upper.polygon], points=l1+l2, title=f'dtw={dtw}')
           return dtw
