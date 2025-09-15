@@ -26,9 +26,6 @@ class Packer:
         upperPiece.rotate(bestDthetaUpper)
         upperPiece.translate(bestDxUpper, bestDyUpper)
         concatenated = concatenatePiece(lowerPiece, upperPiece)
-        if debug:
-            utils.plotComponents(concatenated, title='concatenated components', figsize=(6,6))
-            utils.plotPiece(concatenated, title=f'concatenated piece, area={concatenated.getArea()}', figsize=(6,6))
         return concatenated
 
     def _getBestPose(self, lowerPiece: "Piece", upperPiece: "Piece", debug):

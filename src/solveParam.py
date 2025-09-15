@@ -24,3 +24,6 @@ class SolveParam:
     def setMetricTypes(self, translation, rotation):
         self.transMetric = translation
         self.rotMetric = rotation
+
+    def setPieceSetHeuristic(self, heuristic):
+        self.pieceSet = heuristic

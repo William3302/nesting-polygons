@@ -12,16 +12,16 @@ def getBoundingBoxArea(piece: "Piece"):
     return bbox_area
 
 if __name__ == '__main__':
-    params = [SolveParam('harryPotter', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96)]
+    params = [SolveParam('harryPotter', dtheta=90, pieceSet='randomwithpage', pageSize=PAGE_SIZE, dpi=96)]
 
     results = []
     source = './dataset/'
     for param in params:
-        param.setMetricTypes('modifdtw', 'density')
+        param.setMetricTypes('modifdtw', 'centroid')
         results.append((param, solve(param, source, debug=False)))
 
     for param, result in results:
         page = 1
         for piece in result:
-            utils.plotPage(piece, PAGE_SIZE, 96, title=f'{param.dataset} page {page}')
+            utils.plotPage(piece, PAGE_SIZE, 96, exportFile=f'page{page}.svg')
             page += 1

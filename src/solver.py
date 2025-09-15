@@ -11,7 +11,7 @@ import src.utils as utils
 
 def solve(param: SolveParam, dataSource, debug=False):
     pieces = _readDataset(dataSource, param.dataset)
-    pieceSet = createPieceSet(pieces, param.pieceSet)
+    pieceSet = createPieceSet(pieces, param.pieceSet, page=param.pageSize)
     packer = Packer(param)
     pager = Pager(param.pageSize, param.dtheta)
 
