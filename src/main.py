@@ -12,7 +12,7 @@ def getBoundingBoxArea(piece: "Piece"):
     return bbox_area
 
 if __name__ == '__main__':
-    params = [SolveParam('harryPotter', dtheta=90, pieceSet='randomwithpage', pageSize=PAGE_SIZE, dpi=96)]
+    params = [SolveParam('e190', dtheta=90, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96)]
 
     results = []
     source = './dataset/'

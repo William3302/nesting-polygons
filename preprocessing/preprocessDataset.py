@@ -6,7 +6,7 @@ import os
 import shutil
 from cairosvg import svg2png
 
-supportedDatasets = ['harryPotter']
+supportedDatasets = ['harryPotter', 'e190']
 
 print('insert the dataset to be processed:')
 
@@ -120,12 +120,12 @@ for idx, component in enumerate(components):
     y_max = -50000
     # gets the min and max x and y in component 
     for path in component[0]:
-        for line in path:
-            for dot in line:
-                if dot.real < x_min: x_min = dot.real
-                if dot.real > x_max: x_max = dot.real
-                if dot.imag < y_min: y_min = dot.imag
-                if dot.imag > y_max: y_max = dot.imag
+        for segment in path:
+            xmin, xmax, ymin, ymax = segment.bbox()
+            if xmin < x_min: x_min = xmin
+            if xmax > x_max: x_max = xmax
+            if ymin < y_min: y_min = ymin
+            if ymax > y_max: y_max = ymax
 
     # translates position so that it fits in square(0,0,X,Y)
     translation = [-x_min + strokeWidth/2, -y_min + strokeWidth/2]
@@ -268,12 +268,12 @@ for idx, component in enumerate(components):
     y_max = -50000
     # gets the min and max x and y in component 
     for path in component[0]:
-        for line in path:
-            for dot in line:
-                if dot.real < x_min: x_min = dot.real
-                if dot.real > x_max: x_max = dot.real
-                if dot.imag < y_min: y_min = dot.imag
-                if dot.imag > y_max: y_max = dot.imag
+        for segment in path:
+            xmin, xmax, ymin, ymax = segment.bbox()
+            if xmin < x_min: x_min = xmin
+            if xmax > x_max: x_max = xmax
+            if ymin < y_min: y_min = ymin
+            if ymax > y_max: y_max = ymax
 
     # translates position so that it fits in square(0,0,X,Y)
     translation = [-x_min + strokeWidth/2, -y_min + strokeWidth/2]
