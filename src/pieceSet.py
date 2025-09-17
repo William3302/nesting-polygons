@@ -14,15 +14,11 @@ class UnknownOrderingHeuristicError(Exception):
 def createPieceSet(pieces: List["Piece"], heuristic: str, page):
     match heuristic:
         case 'stack':
-            return PieceStack(pieces)
+            return PieceStack(pieces, page)
         case 'queue':
-            return PieceQueue(pieces)
+            return PieceQueue(pieces, page)
         case 'random':
-            return PieceRandomizer(pieces)
-        case 'pairwithpage':
-            return PairsWithPage(pieces, page)
-        case 'randomwithpage':
-            return PieceRandomizerWithPage(pieces, page)
+            return PieceRandomizer(pieces, page)
     raise UnknownOrderingHeuristicError(heuristic)
 
 class PieceSet(ABC):
@@ -45,20 +41,48 @@ class PieceSet(ABC):
     def getLastPiece(self) -> "Piece":
         pass
 
+    @abstractmethod
+    def retryPiece(self) -> Tuple["Piece", bool]:
+        pass
+
 class PieceStack(PieceSet):
-    def __init__(self, pieces: List["Piece"]):
-        self.pieceStack = sorted(pieces, key=lambda piece: -piece.getArea())
+    def __init__(self, pieces: List["Piece"], page):
+        self.pieceStack = sorted(pieces, key=lambda piece: piece.getArea())
+        self.pageArea = page[0] * page[1]
+        self.notUsed = []
 
     def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
-        piece1 = self.pieceStack.pop()
-        piece2 = self.pieceStack.pop()
-        if piece1 is None or piece2 is None:
+        self.piece1 = self.pieceStack.pop()
+        self.piece2 = self.pieceStack.pop()
+        if self.piece1 is None or self.piece2 is None:
             raise Exception("Not enough pieces in stack")
 
-        return piece1, piece2
+        return self.piece1, self.piece2
 
     def addPiece(self, piece: "Piece"):
-        self.pieceStack.append(piece)
+        while len(self.notUsed) > 0:
+            p = self.notUsed.pop(0)
+            self.pieceStack.append(p)
+        if piece is not None:
+            self.pieceStack.append(piece)
+
+    def retryPiece(self):
+        self.notUsed.append(self.piece2)
+        if self.size() == 0:
+            return None, False
+        
+        self.piece2 = self.pieceStack.pop()
+        remainingArea = self.pageArea - self.piece1.getArea()
+        
+        while self.size() > 0 and self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            self.piece2 = self.pieceStack.pop()
+
+        if self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            return None, False
+        
+        return self.piece2, True
 
     def size(self) -> int:
         return len(self.pieceStack)
@@ -70,51 +94,43 @@ class PieceStack(PieceSet):
         return self.pieceStack[-1]
 
 class PieceQueue(PieceSet):
-    def __init__(self, pieces: List["Piece"]):
-        self.pieceQueue = sorted(pieces, key=lambda piece: -piece.getArea())
-
-    def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
-        piece1 = self.pieceQueue.pop(0)
-        piece2 = self.pieceQueue.pop(0)
-        if piece1 is None or piece2 is None:
-            raise Exception("Not enough pieces in stack")
-
-        return piece1, piece2
-
-    def addPiece(self, piece: "Piece"):
-        self.pieceQueue.append(piece)
-
-    def size(self) -> int:
-        return len(self.pieceQueue)
-
-    def getLastPiece(self) -> "Piece":
-        if self.size() == 0:
-            raise Exception("No pieces in stack")
-
-        return self.pieceQueue[-1]
-    
-class PairsWithPage(PieceSet):
     def __init__(self, pieces: List["Piece"], page):
-        self.pieceQueue = sorted(pieces, key=lambda piece: -piece.getArea())
+        self.pieceQueue = pieces
         self.pageArea = page[0] * page[1]
+        self.notUsed = []
 
     def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
-        piece1 = self.pieceQueue.pop(0)
-        removeIdx = 0
-        for i in range(len(self.pieceQueue)):
-            remainingArea = self.pageArea - piece1.getArea()
-            if self.pieceQueue[i].getArea() * 3 < remainingArea:
-                removeIdx = i
-                break
-
-        piece2 = self.pieceQueue.pop(removeIdx)
-        if piece1 is None or piece2 is None:
+        self.piece1 = self.pieceQueue.pop(0)
+        self.piece2 = self.pieceQueue.pop(0)
+        if self.piece1 is None or self.piece2 is None:
             raise Exception("Not enough pieces in stack")
 
-        return piece1, piece2
+        return self.piece1, self.piece2
 
     def addPiece(self, piece: "Piece"):
-        self.pieceQueue.append(piece)
+        while len(self.notUsed) > 0:
+            self.pieceQueue.append(self.notUsed.pop())
+
+        if piece is not None:
+            self.pieceQueue.append(piece)
+
+    def retryPiece(self):
+        self.notUsed.append(self.piece2)
+        if self.size() == 0:
+            return None, False
+        
+        self.piece2 = self.pieceQueue.pop(0)
+        remainingArea = self.pageArea - self.piece1.getArea()
+        
+        while self.size() > 0 and self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            self.piece2 = self.pieceQueue.pop(0)
+
+        if self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            return None, False
+        
+        return self.piece2, True
 
     def size(self) -> int:
         return len(self.pieceQueue)
@@ -126,60 +142,48 @@ class PairsWithPage(PieceSet):
         return self.pieceQueue[-1]
     
 class PieceRandomizer(PieceSet):
-    def __init__(self, pieces: List["Piece"]):
-        self.pieces = pieces
-
-    def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
-        if len(self.pieces) < 2:
-            raise Exception("Not enough pieces in stack")
-
-        indices = random.sample(range(len(self.pieces)), 2)
-
-        # Sort in reverse so we pop without shifting indexes wrongly
-        indices.sort(reverse=True)
-
-        piece1 = self.pieces.pop(indices[0])
-        piece2 = self.pieces.pop(indices[1])
-
-        return piece1, piece2
-
-    def addPiece(self, piece: "Piece"):
-        self.pieces.append(piece)
-
-    def size(self) -> int:
-        return len(self.pieces)
-
-    def getLastPiece(self) -> "Piece":
-        if self.size() == 0:
-            raise Exception("No pieces in stack")
-
-        return self.pieces[-1]
-    
-class PieceRandomizerWithPage(PieceSet):
     def __init__(self, pieces: List["Piece"], page):
         self.pieces = pieces
         self.pageArea = page[0] * page[1]
+        self.notUsed = []
 
     def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
         if len(self.pieces) < 2:
             raise Exception("Not enough pieces in stack")
 
-        indices = random.sample(range(len(self.pieces)), 1)
-        piece1 = self.pieces.pop(indices[0])
-        remainingArea = self.pageArea - piece1.getArea()
+        idx = random.sample(range(len(self.pieces)), 1)[0]
+        self.piece1 = self.pieces.pop(idx)
 
-        filteredList = [i for i in range(len(self.pieces)) if self.pieces[i].getArea() * 1.2 < remainingArea]
+        idx = random.sample(range(len(self.pieces)), 1)[0]
+        self.piece2 = self.pieces.pop(idx)
 
-        if len(filteredList) > 0:
-            i = random.sample(range(len(filteredList)), 1)[0]
-            piece2 = self.pieces.pop(i)
-        else:
-            piece2 = self.pieces.pop(0)
-
-        return piece1, piece2
+        return self.piece1, self.piece2
 
     def addPiece(self, piece: "Piece"):
+        while len(self.notUsed) > 0:
+            self.pieces.append(self.notUsed.pop())
         self.pieces.append(piece)
+
+        if piece is not None:
+            self.pieces.append(piece)
+
+    def retryPiece(self):
+        self.notUsed.append(self.piece2)
+        if self.size() == 0:
+            return None, False
+        
+        self.piece2 = self.pieces.pop(0)
+        remainingArea = self.pageArea - self.piece1.getArea()
+        
+        while self.size() > 0 and self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            self.piece2 = self.pieces.pop(0)
+
+        if self.piece2.getArea() > remainingArea:
+            self.notUsed.append(self.piece2)
+            return None, False
+        
+        return self.piece2, True
 
     def size(self) -> int:
         return len(self.pieces)

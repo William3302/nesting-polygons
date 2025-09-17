@@ -19,14 +19,22 @@ def solve(param: SolveParam, dataSource, debug=False):
     iteration = 1
     while pieceSet.size() > 1:
         iterationStart = time.time()
+        
+        piece1, piece2 = pieceSet.getAndRemovePiecesToPack()
 
-        try:
-            piece1, piece2 = pieceSet.getAndRemovePiecesToPack()
-            concatenatedPiece = packer.pack(piece1, piece2, debug=debug)
-            pieceSet.addPiece(concatenatedPiece)
-        except NoValidPositioningException:
-            pager.addPiece(piece1)
-            pieceSet.addPiece(piece2)
+        flag = True
+        while flag:
+            try:
+                concatenatedPiece = packer.pack(piece1, piece2, debug=debug)
+                pieceSet.addPiece(concatenatedPiece)
+                flag = False
+            except NoValidPositioningException:
+                piece2, ok = pieceSet.retryPiece()
+                print("retry with another piece")
+                if not ok:
+                    pager.addPiece(piece1)
+                    pieceSet.addPiece(piece2)
+                    flag = False
 
         iterationEnd = time.time()
         print(f"iteration {iteration} duration {iterationEnd - iterationStart}")
