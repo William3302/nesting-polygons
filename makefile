@@ -5,6 +5,3 @@ run:
 
 test_joint:
 	python -m src.tests.testJoint
-
-compare_metrics:
-	python -m src.validation.compareMetrics
