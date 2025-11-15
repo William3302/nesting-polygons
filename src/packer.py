@@ -19,8 +19,8 @@ class Packer:
         self.rotationMetricType = param.rotMetric
         self.pageSize = param.pageSize
 
-    def pack(self, lowerPiece: "Piece", upperPiece: "Piece", debug=False):
-        bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper, _ = self._getBestPose(lowerPiece, upperPiece, debug)  
+    def pack(self, lowerPiece: "Piece", upperPiece: "Piece"):
+        bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper, _ = self._getBestPose(lowerPiece, upperPiece)  
         print(bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper)
         lowerPiece.rotate(bestDthetaLower)
         upperPiece.rotate(bestDthetaUpper)
@@ -28,7 +28,7 @@ class Packer:
         concatenated = concatenatePiece(lowerPiece, upperPiece)
         return concatenated
 
-    def _getBestPose(self, lowerPiece: "Piece", upperPiece: "Piece", debug):
+    def _getBestPose(self, lowerPiece: "Piece", upperPiece: "Piece"):
         lowerRotatedPolygons = lowerPiece.getAllRotations(self.dtheta)
         upperRotatedPolygons = upperPiece.getAllRotations(self.dtheta)
 
@@ -47,7 +47,7 @@ class Packer:
         for lower in lowerRotatedPolygons:
             for upper in upperRotatedPolygons:
                 try:
-                    translatedUpper, bestDx, bestDy = self._getBestTranslation(lower, upper, debug)
+                    translatedUpper, bestDx, bestDy = self._getBestTranslation(lower, upper)
                     found = True
                     poseMetric = computeMetric(lower, translatedUpper, self.rotationMetricType)
                     if poseMetric < bestMetric:
@@ -66,7 +66,7 @@ class Packer:
         return bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper, bestMetric
 
 
-    def _getBestTranslation(self, lower: "PackingPoly", _upper: "PackingPoly", debug):
+    def _getBestTranslation(self, lower: "PackingPoly", _upper: "PackingPoly"):
         upper = copy.deepcopy(_upper)
         initialDy = upper.adjustVertically(lower)
 

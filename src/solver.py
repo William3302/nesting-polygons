@@ -11,23 +11,22 @@ from src.solveParam import SolveParam
 import src.utils as utils
 
 class Solver(ABC):
-    def __init__(self, param: SolveParam, dataSource, debug=False):
+    def __init__(self, param: SolveParam, dataSource):
         self.pieces = _readDataset(dataSource, param.dataset)
         self.pieceSet = createPieceSet(self.pieces, param.pieceSet, page=param.pageSize)
         self.packer = Packer(param)
         self.pager = Pager(param.pageSize)
-        self.debug = debug
         return
     @abstractmethod
-    def solve(self, param: SolveParam, dataSource, debug=False):
+    def solve(self):
         pass
 
-def getSolver(param: SolveParam, dataSource, debug=False) -> Solver:
+def getSolver(param: SolveParam, dataSource) -> Solver:
     match param.solverType:
         case 'simple':
-            return SimpleSolver(param, dataSource, debug)
+            return SimpleSolver(param, dataSource)
         case 'retry':
-            return RetrySolver(param, dataSource, debug)
+            return RetrySolver(param, dataSource)
     raise Exception(f"Solver type should be 'simple' or 'retry'. Got: '{param.solverType}'")
 
 class SimpleSolver(Solver):    
@@ -39,7 +38,7 @@ class SimpleSolver(Solver):
 
             try:
                 piece1, piece2 = self.pieceSet.getAndRemovePiecesToPack()
-                concatenatedPiece = self.packer.pack(piece1, piece2, debug=self.debug)
+                concatenatedPiece = self.packer.pack(piece1, piece2)
                 self.pieceSet.addPiece(concatenatedPiece)
             except NoValidPositioningException:
                 self.pager.addPiece(piece1)
@@ -68,7 +67,7 @@ class RetrySolver(Solver):
             flag = True
             while flag:
                 try:
-                    concatenatedPiece = self.packer.pack(piece1, piece2, debug=self.debug)
+                    concatenatedPiece = self.packer.pack(piece1, piece2)
                     self.pieceSet.addPiece(concatenatedPiece)
                     flag = False
                 except NoValidPositioningException:

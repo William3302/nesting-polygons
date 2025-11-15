@@ -4,8 +4,6 @@ from sortedcontainers import SortedList
 
 EPS = 1e-6
 
-isDebug = False
-
 def extractLowerJoint(polygon: Polygon):
     points = list(polygon.exterior.coords)[:-1]
     points = [tuple(round(coord, 5) for coord in point) for point in points]
@@ -25,26 +23,17 @@ def extractLowerJoint(polygon: Polygon):
         if left[0] > right[0]:
             left, right = right, left
 
-        debug(f"iteration {i}: ({points[cur][0], points[cur][1]})")
-
         betweenPoints = getAllBetweenPoints(left, right, dtwPoints)
         for p in betweenPoints:
             if isAboveTheEdge(left, right, p):
-                debug(f"removed: ({p[0], p[1]})")
                 dtwPoints.remove(p)
 
         curPoint = points[cur]
 
         aroundPointLeft, aroundPointRight = getAroundPoints(curPoint, dtwPoints)
-        if aroundPointLeft != None:
-            debug(f"aroundLeft: ({aroundPointLeft[0], aroundPointLeft[1]})")
-        if aroundPointRight != None:
-            debug(f"aroundRight: ({aroundPointRight[0], aroundPointRight[1]})")
         if aroundPointLeft == None or aroundPointRight == None:
-            debug(f"added: ({curPoint[0], curPoint[1]})")
             dtwPoints.add(curPoint)
         elif isUnderTheEdge(aroundPointLeft, aroundPointRight, curPoint):
-            debug(f"added: ({curPoint[0], curPoint[1]})")
             dtwPoints.add(curPoint)
 
         cur = (cur - 1) % nPoints
@@ -136,7 +125,3 @@ def isUnderTheEdge(left, right, point):
 
 def isEqual(a, b):
     return abs(a-b) < EPS
-
-def debug(text):
-    if isDebug:
-        print(text)

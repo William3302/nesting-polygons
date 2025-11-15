@@ -18,7 +18,7 @@ if __name__ == '__main__':
     source = './dataset/'
     for param in params:
         param.setMetricTypes('centroid', 'centroid')
-        solver = getSolver(param, source, debug=False)
+        solver = getSolver(param, source)
         results.append((param, solver.solve()))
 
     for param, result in results:
