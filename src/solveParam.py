@@ -2,7 +2,7 @@ A4_WIDTH = 210
 A4_HEIGHT = 297
 
 class SolveParam:
-    def __init__(self, dataset, dtheta=90, translation='centroid', rotation='centroid', pieceSet='stack', pageSize=(A4_WIDTH, A4_HEIGHT), dpi=96):
+    def __init__(self, dataset, dtheta=90, translation='centroid', rotation='centroid', pieceSet='stack', pageSize=(A4_WIDTH, A4_HEIGHT), dpi=96, solverType='simple'):
         """
         Parameters to solve packing problem
         dataset: cleaned dataset with all components that you want to pack in png (1px to 1mm).
@@ -19,6 +19,7 @@ class SolveParam:
         self.pageSize = pageSize
         self.pieceSet = pieceSet
         self.dpi = dpi
+        self.solverType = solverType
         self.setMetricTypes(translation, rotation)
 
     def setMetricTypes(self, translation, rotation):

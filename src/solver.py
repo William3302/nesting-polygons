@@ -1,6 +1,7 @@
 import os
 import time
 from typing import List
+from abc import ABC, abstractmethod
 
 from src.packer import Packer, NoValidPositioningException
 from src.piece import Piece
@@ -9,43 +10,85 @@ from src.pager import Pager
 from src.solveParam import SolveParam
 import src.utils as utils
 
-def solve(param: SolveParam, dataSource, debug=False):
-    pieces = _readDataset(dataSource, param.dataset)
-    pieceSet = createPieceSet(pieces, param.pieceSet, page=param.pageSize)
-    packer = Packer(param)
-    pager = Pager(param.pageSize, param.dtheta)
+class Solver(ABC):
+    def __init__(self, param: SolveParam, dataSource, debug=False):
+        self.pieces = _readDataset(dataSource, param.dataset)
+        self.pieceSet = createPieceSet(self.pieces, param.pieceSet, page=param.pageSize)
+        self.packer = Packer(param)
+        self.pager = Pager(param.pageSize, param.dtheta)
+        self.debug = debug
+        return
+    @abstractmethod
+    def solve(self, param: SolveParam, dataSource, debug=False):
+        pass
 
-    startTime = time.time()
-    iteration = 1
-    while pieceSet.size() > 1:
-        iterationStart = time.time()
-        
-        piece1, piece2 = pieceSet.getAndRemovePiecesToPack()
+def getSolver(param: SolveParam, dataSource, debug=False) -> Solver:
+    match param.solverType:
+        case 'simple':
+            return SimpleSolver(param, dataSource, debug)
+        case 'retry':
+            return RetrySolver(param, dataSource, debug)
+    raise Exception(f"Solver type should be 'simple' or 'retry'. Got: '{param.solverType}'")
 
-        flag = True
-        while flag:
+class SimpleSolver(Solver):    
+    def solve(self):
+        startTime = time.time()
+        iteration = 1
+        while self.pieceSet.size() > 1:
+            iterationStart = time.time()
+
             try:
-                concatenatedPiece = packer.pack(piece1, piece2, debug=debug)
-                pieceSet.addPiece(concatenatedPiece)
-                flag = False
+                piece1, piece2 = self.pieceSet.getAndRemovePiecesToPack()
+                concatenatedPiece = self.packer.pack(piece1, piece2, debug=self.debug)
+                self.pieceSet.addPiece(concatenatedPiece)
             except NoValidPositioningException:
-                piece2, ok = pieceSet.retryPiece()
-                print("retry with another piece")
-                if not ok:
-                    pager.addPiece(piece1)
-                    pieceSet.addPiece(piece2)
+                self.pager.addPiece(piece1)
+                self.pieceSet.addPiece(piece2)
+
+            iterationEnd = time.time()
+            print(f"iteration {iteration} duration {iterationEnd - iterationStart}")
+            iteration += 1
+
+        self.pager.addPiece(self.pieceSet.getLastPiece())
+
+        endTime = time.time()
+        print(f"total duration {endTime - startTime}")
+
+        return self.pager.getPages()
+    
+class RetrySolver(Solver):
+    def solve(self):
+        startTime = time.time()
+        iteration = 1
+        while self.pieceSet.size() > 1:
+            iterationStart = time.time()
+            
+            piece1, piece2 = self.pieceSet.getAndRemovePiecesToPack()
+
+            flag = True
+            while flag:
+                try:
+                    concatenatedPiece = self.packer.pack(piece1, piece2, debug=self.debug)
+                    self.pieceSet.addPiece(concatenatedPiece)
                     flag = False
+                except NoValidPositioningException:
+                    piece2, ok = self.pieceSet.retryPiece()
+                    print("retry with another piece")
+                    if not ok:
+                        self.pager.addPiece(piece1)
+                        self.pieceSet.addPiece(piece2)
+                        flag = False
 
-        iterationEnd = time.time()
-        print(f"iteration {iteration} duration {iterationEnd - iterationStart}")
-        iteration += 1
+            iterationEnd = time.time()
+            print(f"iteration {iteration} duration {iterationEnd - iterationStart}")
+            iteration += 1
 
-    pager.addPiece(pieceSet.getLastPiece())
+        self.pager.addPiece(self.pieceSet.getLastPiece())
 
-    endTime = time.time()
-    print(f"total duration {endTime - startTime}")
+        endTime = time.time()
+        print(f"total duration {endTime - startTime}")
 
-    return pager.getPages()
+        return self.pager.getPages()
 
 def _readDataset(source, dataset) -> List[Piece]:
     datasetDir = source + dataset

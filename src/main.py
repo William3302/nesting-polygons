@@ -1,5 +1,5 @@
 from src.solveParam import SolveParam
-from src.solver import solve
+from src.solver import getSolver
 from src.piece import Piece
 import src.utils as utils
 
@@ -12,13 +12,14 @@ def getBoundingBoxArea(piece: "Piece"):
     return bbox_area
 
 if __name__ == '__main__':
-    params = [SolveParam('harryPotter', dtheta=90, pieceSet='queue', pageSize=PAGE_SIZE, dpi=96)]
+    params = [SolveParam('harryPotter', dtheta=360, pieceSet='stack', pageSize=PAGE_SIZE, dpi=96, solverType='retry'),]
 
     results = []
     source = './dataset/'
     for param in params:
-        param.setMetricTypes('modifdtw', 'centroid')
-        results.append((param, solve(param, source, debug=False)))
+        param.setMetricTypes('centroid', 'centroid')
+        solver = getSolver(param, source, debug=False)
+        results.append((param, solver.solve()))
 
     for param, result in results:
         page = 1
