@@ -3,11 +3,13 @@ from typing import List, Tuple
 from src.piece import Piece
 import src.utils as utils
 
+DTHETA = 90
+
 class Pager:
-    def __init__(self, pageSize: Tuple, dtheta):
+    def __init__(self, pageSize: Tuple):
         self.width = pageSize[0]
         self.height = pageSize[1]
-        self.dtheta = dtheta
+        self.dtheta = DTHETA
         self.pages: List["Piece"] = []
 
     def getPages(self) -> List["Piece"]:

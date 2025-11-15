@@ -15,7 +15,7 @@ class Solver(ABC):
         self.pieces = _readDataset(dataSource, param.dataset)
         self.pieceSet = createPieceSet(self.pieces, param.pieceSet, page=param.pageSize)
         self.packer = Packer(param)
-        self.pager = Pager(param.pageSize, param.dtheta)
+        self.pager = Pager(param.pageSize)
         self.debug = debug
         return
     @abstractmethod

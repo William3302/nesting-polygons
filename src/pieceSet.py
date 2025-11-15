@@ -13,9 +13,11 @@ class UnknownOrderingHeuristicError(Exception):
 
 def createPieceSet(pieces: List["Piece"], heuristic: str, page):
     match heuristic:
-        case 'stack':
-            return PieceStack(pieces, page)
-        case 'queue':
+        case 'smallest-first':
+            return PieceStack(pieces, page, ascending=True)
+        case 'largest-first':
+            return PieceStack(pieces, page, ascending=False)
+        case 'pairwise':
             return PieceQueue(pieces, page)
         case 'random':
             return PieceRandomizer(pieces, page)
@@ -46,8 +48,12 @@ class PieceSet(ABC):
         pass
 
 class PieceStack(PieceSet):
-    def __init__(self, pieces: List["Piece"], page):
-        self.pieceStack = sorted(pieces, key=lambda piece: piece.getArea())
+    def __init__(self, pieces: List["Piece"], page, ascending: bool = True):
+        sign = 1
+        if ascending:
+            sign = -1
+
+        self.pieceStack = sorted(pieces, key=lambda piece: sign * piece.getArea())
         self.pageArea = page[0] * page[1]
         self.notUsed = []
 
@@ -103,7 +109,7 @@ class PieceQueue(PieceSet):
         self.piece1 = self.pieceQueue.pop(0)
         self.piece2 = self.pieceQueue.pop(0)
         if self.piece1 is None or self.piece2 is None:
-            raise Exception("Not enough pieces in stack")
+            raise Exception("Not enough pieces in queue")
 
         return self.piece1, self.piece2
 
@@ -137,7 +143,7 @@ class PieceQueue(PieceSet):
 
     def getLastPiece(self) -> "Piece":
         if self.size() == 0:
-            raise Exception("No pieces in stack")
+            raise Exception("No pieces in queue")
 
         return self.pieceQueue[-1]
     
@@ -149,7 +155,7 @@ class PieceRandomizer(PieceSet):
 
     def getAndRemovePiecesToPack(self) -> Tuple["Piece", "Piece"]:
         if len(self.pieces) < 2:
-            raise Exception("Not enough pieces in stack")
+            raise Exception("Not enough pieces in list")
 
         idx = random.sample(range(len(self.pieces)), 1)[0]
         self.piece1 = self.pieces.pop(idx)
@@ -190,6 +196,6 @@ class PieceRandomizer(PieceSet):
 
     def getLastPiece(self) -> "Piece":
         if self.size() == 0:
-            raise Exception("No pieces in stack")
+            raise Exception("No pieces in list")
 
         return self.pieces[-1]
