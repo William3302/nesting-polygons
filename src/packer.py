@@ -85,10 +85,11 @@ class Packer:
         for dx in samples:
             positionedUpper = copy.deepcopy(upper)
             positionedUpper.translate(xoff=dx, yoff=0)
-            dy = 0
-            while not lower.polygon.intersects(positionedUpper.polygon):
-                positionedUpper.translate(xoff=0, yoff=-1)
-                dy -= 1
+
+            dy = computeContactDy(lower.upperJoint, positionedUpper.lowerJoint)
+            if dy is None:
+                continue
+            positionedUpper.translate(xoff=0, yoff=dy)
 
             if not self._fitsInPage(positionedUpper.getBounds(), lower.getBounds()):
                 continue
@@ -115,6 +116,47 @@ class Packer:
         height = max(maxyLower, maxyUpper) - min(minyLower, minyUpper)
 
         return self.pageSize[0] > width and self.pageSize[1] > height or self.pageSize[1] > width and self.pageSize[0] > height
+
+EPS_X = 1e-6
+
+def _jointToXY(joint):
+    # joint points come already sorted by x. A repeated x marks a vertical
+    # face of the polygon; nudging it instead of dropping it (np.unique did)
+    # keeps that near-vertical edge instead of replacing it with a long,
+    # overly pessimistic straight line to the next distinct x.
+    x = np.array([p[0] for p in joint], dtype=float)
+    y = np.array([p[1] for p in joint], dtype=float)
+    for i in range(1, len(x)):
+        if x[i] <= x[i - 1]:
+            x[i] = x[i - 1] + EPS_X
+    return x, y
+
+def _sharedXRange(x1, x2):
+    # Union of both x grids, clipped to the x range both profiles actually cover
+    if len(x1) < 2 or len(x2) < 2:
+        return None
+    xs = np.union1d(x1, x2)
+    xs = xs[(xs >= max(x1[0], x2[0])) & (xs <= min(x1[-1], x2[-1]))]
+    if len(xs) == 0:
+        return None
+    return xs
+
+def computeContactDy(lowerJoint, upperJoint):
+    # lowerJoint/upperJoint are piecewise-linear y(x) functions. The first
+    # contact when descending is at the x with the SMALLEST separation
+    # (upperY - lowerY), i.e. the LARGEST (closest to zero) lowerY - upperY;
+    # that extremum of a piecewise-linear function is attained at one of its
+    # breakpoints, so no need to step the piece down one unit at a time and
+    # test polygon.intersects.
+    x1, y1 = _jointToXY(lowerJoint)
+    x2, y2 = _jointToXY(upperJoint)
+    xs = _sharedXRange(x1, x2)
+    if xs is None:
+        return None
+
+    lowerY = np.interp(xs, x1, y1)
+    upperY = np.interp(xs, x2, y2)
+    return float(np.max(lowerY - upperY))
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:

@@ -92,7 +92,7 @@ class RetrySolver(Solver):
 def _readDataset(source, dataset) -> List[Piece]:
     datasetDir = source + dataset
     allPaths = os.listdir(datasetDir)
-    images = [f for f in allPaths if os.path.isfile(os.path.join(datasetDir, f))]
+    images = [f for f in allPaths if f.lower().endswith('.png') and os.path.isfile(os.path.join(datasetDir, f))]
 
     pieces = []
     for img in images:
