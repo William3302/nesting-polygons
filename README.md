@@ -21,8 +21,14 @@ Create a ./results folder to store the results. Then run the src/main.py code. Y
 
 You can customize the solution parameters by modifying the SolveParams object in main.py.
 
+# Changelog
 
+## 2026-12-18
 
+- `packer.py`: `_getBestTranslation` no longer finds the vertical fit by moving the upper piece down one unit at a time and testing `polygon.intersects`. A new `computeContactDy` function computes the exact contact offset directly from the two joints (both are piecewise-linear `y(x)` functions, so the touching point is the maximum of their difference at a breakpoint), which is both exact and faster than the step-by-step search.
+- `packer.py`: removed the `linear_interp` metric and `linearInterpolationDistance`. Comparing joints via interpolation is a way to *find* the vertical translation (now `computeContactDy`), not a way to *score* an already-fixed pose, so it had no place alongside `centroid`/`density`/`dtw`/`modifdtw` in `computeMetric`.
+- `solver.py`: `_readDataset` now only picks up `.png` files instead of every file in the dataset folder, so a stray `.DS_Store` or `._*` file (created by macOS/Samba) doesn't get loaded as a piece and crash `cv2.imread`.
+- `.gitignore`: ignore `.DS_Store` and `._*`.
 
 
 
