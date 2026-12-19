@@ -30,5 +30,20 @@ You can customize the solution parameters by modifying the SolveParams object in
 - `solver.py`: `_readDataset` now only picks up `.png` files instead of every file in the dataset folder, so a stray `.DS_Store` or `._*` file (created by macOS/Samba) doesn't get loaded as a piece and crash `cv2.imread`.
 - `.gitignore`: ignore `.DS_Store` and `._*`.
 
+### Validation
 
+Full-pack sanity check on `dataset/smallHarryPotter` (7 pieces): old `_getBestTranslation` vs. the new `computeContactDy`, same dataset, same pose choices, same final packed layout, 3.7x-4.2x faster.
 
+| metric    | final result (old vs new)                     | total time (old to new) |
+|-----------|------------------------------------------------|---------------------------|
+| centroid  | identical: area=23936.5, bounds=(0,0,186,208)  | 8.59s to 2.29s |
+| modifdtw  | identical: area=23177.0, bounds=(0,0,182,231)  | 12.19s to 2.90s |
+
+Before/after plots of the lower piece's `upperJoint` and the upper piece's `lowerJoint`, for 3 real piece pairs (full writeup in `BeforeandAfter/README.md`):
+
+| | |
+|---|---|
+| ![pair 0](BeforeandAfter/joint_pair_0.png) | ![pair 1](BeforeandAfter/joint_pair_1.png) |
+| ![pair 2](BeforeandAfter/joint_pair_2.png) | ![zoom on pair 0 contact point](BeforeandAfter/joint_pair_0_zoom.png) |
+
+The zoom on pair 0's contact point confirms the two pieces only touch (`intersection_area=0.0`, `distance=0.0`, `overlaps=False`) — no actual polygon overlap, just tangency.
