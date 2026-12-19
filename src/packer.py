@@ -123,31 +123,43 @@ def _jointToXY(joint):
     # joint points come already sorted by x. A repeated x marks a vertical
     # face of the polygon; nudging it instead of dropping it (np.unique did)
     # keeps that near-vertical edge instead of replacing it with a long,
-    # overly pessimistic straight line to the next distinct x.
-    x = np.array([p[0] for p in joint], dtype=float)
-    y = np.array([p[1] for p in joint], dtype=float)
-    for i in range(1, len(x)):
-        if x[i] <= x[i - 1]:
-            x[i] = x[i - 1] + EPS_X
+    # overly pessimistic straight line to the next distinct x. Done in a
+    # single pass over joint instead of two list comprehensions plus a
+    # separate nudge loop.
+    n = len(joint)
+    x = np.empty(n, dtype=float)
+    y = np.empty(n, dtype=float)
+    prevX = -np.inf
+    for i, (px, py) in enumerate(joint):
+        if px <= prevX:
+            px = prevX + EPS_X
+        x[i] = px
+        y[i] = py
+        prevX = px
     return x, y
 
 def _sharedXRange(x1, x2):
-    # Union of both x grids, clipped to the x range both profiles actually cover
+    # Both x1/x2 are already sorted, so the x range they share can be found
+    # in O(1), and each can be clipped to it with a binary search instead of
+    # a full boolean mask. Clipping before the union keeps np.union1d's sort
+    # over just the shared range instead of each array's full span.
     if len(x1) < 2 or len(x2) < 2:
         return None
-    xs = np.union1d(x1, x2)
-    xs = xs[(xs >= max(x1[0], x2[0])) & (xs <= min(x1[-1], x2[-1]))]
-    if len(xs) == 0:
+    lo = x1[0] if x1[0] > x2[0] else x2[0]
+    hi = x1[-1] if x1[-1] < x2[-1] else x2[-1]
+    if lo > hi:
         return None
-    return xs
+    x1c = x1[np.searchsorted(x1, lo):np.searchsorted(x1, hi, side='right')]
+    x2c = x2[np.searchsorted(x2, lo):np.searchsorted(x2, hi, side='right')]
+    xs = np.union1d(x1c, x2c)
+    return xs if len(xs) > 0 else None
 
 def computeContactDy(lowerJoint, upperJoint):
     # lowerJoint/upperJoint are piecewise-linear y(x) functions. The first
-    # contact when descending is at the x with the SMALLEST separation
-    # (upperY - lowerY), i.e. the LARGEST (closest to zero) lowerY - upperY;
-    # that extremum of a piecewise-linear function is attained at one of its
-    # breakpoints, so no need to step the piece down one unit at a time and
-    # test polygon.intersects.
+    # contact when descending is at the x with the smallest separation
+    # (upperY - lowerY); that minimum of a piecewise-linear function is
+    # attained at one of its breakpoints, so no need to step the piece down
+    # one unit at a time and test polygon.intersects.
     x1, y1 = _jointToXY(lowerJoint)
     x2, y2 = _jointToXY(upperJoint)
     xs = _sharedXRange(x1, x2)
@@ -156,7 +168,8 @@ def computeContactDy(lowerJoint, upperJoint):
 
     lowerY = np.interp(xs, x1, y1)
     upperY = np.interp(xs, x2, y2)
-    return float(np.max(lowerY - upperY))
+    gap = float(np.min(upperY - lowerY))
+    return -gap
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:

@@ -47,3 +47,22 @@ Before/after plots of the lower piece's `upperJoint` and the upper piece's `lowe
 | ![pair 2](BeforeandAfter/joint_pair_2.png) | ![zoom on pair 0 contact point](BeforeandAfter/joint_pair_0_zoom.png) |
 
 The zoom on pair 0's contact point confirms the two pieces only touch (`intersection_area=0.0`, `distance=0.0`, `overlaps=False`) — no actual polygon overlap, just tangency.
+
+## 2026-12-19
+
+- `packer.py`: `computeContactDy` now reads `gap = min(upperY - lowerY); return -gap` instead of `max(lowerY - upperY)` — same result, but `gap` is a plain, positive separation distance instead of a value whose sign only makes sense once you notice the array is all non-positive.
+- `packer.py`: `_jointToXY` builds `x`/`y` and applies the duplicate-x nudge in a single pass over the joint, instead of two list comprehensions plus a separate loop.
+- `packer.py`: `_sharedXRange` finds the shared x range in O(1) (no `max`/`min` over whole arrays needed, since each joint is already sorted) and clips each array to it with `np.searchsorted` (binary search) before the union, so `np.union1d`'s sort runs over the shared range only instead of each joint's full span.
+
+### Validation
+
+Checked whether the duplicate-x nudge (added 2026-12-18) depends on which of the two polygons (upper/lower) or which direction the step goes (up/down) — it doesn't: nudging never drops a point (unlike the old `np.unique`), so both y-values of a vertical face stay available as breakpoints regardless of which one is nudged. Confirmed directly: `computeContactDy` gives the identical result (`-70.0`) whether a duplicate pair is ordered (high, low) or (low, high). Also confirmed 3 consecutive points sharing the same x cascade correctly (each gets pushed one more `1e-6` than the previous, x stays strictly increasing, no point lost).
+
+Re-ran the full correctness suite after the optimization (brute-force-vs-analytic contact tests, the `smallHarryPotter` full-pack sanity test, the order-independence and 3-point-cascade tests above): all identical to before the optimization.
+
+Microbenchmark (200 synthetic joints, 15-60 points each, 2000 repetitions):
+
+| function | before | after | gain |
+|---|---|---|---|
+| `_jointToXY` alone | 19.46 us/call | 11.16 us/call | ~43% |
+| `computeContactDy` (full) | 72.03 us/call | 60.96 us/call | ~15% |
