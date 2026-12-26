@@ -8,6 +8,9 @@ import src.utils as utils
 
 INF = 100000000
 
+RIGID_DTW_STEP_MM = 1.0
+RIGID_DTW_MIN_POINTS = 10
+
 class NoValidPositioningException(Exception):
     def __init__(self, message="A valid piece positioning could not be found."):
         super().__init__(message)
@@ -70,6 +73,9 @@ class Packer:
         upper = copy.deepcopy(_upper)
         initialDy = upper.adjustVertically(lower)
 
+        if self.translationMetricType == 'rigid_vector_dtw':
+            return self._getBestTranslationRigidVectorDTW(lower, upper, initialDy)
+
         minxLower, _, maxxLower, _ = lower.getBounds()
         minxUpper, _, maxxUpper, _ = upper.getBounds()
         bestDx = 0
@@ -107,7 +113,40 @@ class Packer:
         
         upper.translate(xoff=bestDx, yoff=bestDy)
         return upper, bestDx, bestDy + initialDy
-    
+
+    def _getBestTranslationRigidVectorDTW(self, lower: "PackingPoly", upper: "PackingPoly", initialDy):
+        # Instead of sampling dx every 5 units and calling computeContactDy
+        # at each one, rigidVectorDTW reads the full (dx, dy) displacement
+        # off the joints directly, from the open-begin/open-end diagonal
+        # where lower.upperJoint - upper.lowerJoint is most nearly constant
+        # (i.e. the longest run where the two curves are congruent after a
+        # single rigid shift). a=lower's joint (fixed reference), b=upper's
+        # joint (the one being moved), so v_bar = mean(a - b) is exactly the
+        # translation that brings upper's joint onto lower's. computeContactDy
+        # is still the final word on contact: it corrects whatever gap/overlap
+        # v_bar's average leaves.
+        _, lowerJointResampled = lower.resample_uniform(step_mm=RIGID_DTW_STEP_MM)
+        upperJointResampled, _ = upper.resample_uniform(step_mm=RIGID_DTW_STEP_MM)
+
+        vBar, _, length = rigidVectorDTW(lowerJointResampled, upperJointResampled, min_points=RIGID_DTW_MIN_POINTS)
+        if vBar is None or length == 0:
+            raise NoValidPositioningException
+
+        dx, dy = float(vBar[0]), float(vBar[1])
+        positionedUpper = copy.deepcopy(upper)
+        positionedUpper.translate(xoff=dx, yoff=dy)
+
+        contactDy = computeContactDy(lower.upperJoint, positionedUpper.lowerJoint)
+        if contactDy is None:
+            raise NoValidPositioningException
+        positionedUpper.translate(xoff=0, yoff=contactDy)
+        dy += contactDy
+
+        if not self._fitsInPage(positionedUpper.getBounds(), lower.getBounds()):
+            raise NoValidPositioningException
+
+        return positionedUpper, dx, dy + initialDy
+
     def _fitsInPage(self, upperPieceBounds, lowerPieceBounds):
         minxLower, minyLower, maxxLower, maxyLower = lowerPieceBounds
         minxUpper, minyUpper, maxxUpper, maxyUpper = upperPieceBounds
@@ -171,8 +210,51 @@ def computeContactDy(lowerJoint, upperJoint):
     gap = float(np.min(upperY - lowerY))
     return -gap
 
+def rigidVectorDTW(A, B, min_points=RIGID_DTW_MIN_POINTS):
+    # A, B: uniformly resampled joints (step_mm apart), shapes (m, 2)/(n, 2).
+    # For every open-begin/open-end diagonal of the (m, n) grid of vectors
+    # d_ij = a_i - b_j -- i.e. every constant offset k = i - j -- score how
+    # rigid that alignment is: Custo = (1/L^2) * sum(||d - v_bar||^2), v_bar
+    # being the diagonal's mean vector. A low cost means a long run where A
+    # and B are the same curve shifted by one fixed (dx, dy): a rigid match,
+    # unlike elastic DTW which also rewards local warping.
+    A = np.asarray(A, dtype=float)
+    B = np.asarray(B, dtype=float)
+    m, n = len(A), len(B)
+
+    bestVBar = None
+    bestCost = INF
+    bestLength = 0
+
+    for k in range(-(n - 1), m):
+        iStart = max(0, k)
+        iEnd = min(m - 1, n - 1 + k)
+        length = iEnd - iStart + 1
+        if length < min_points:
+            continue
+
+        idxI = np.arange(iStart, iEnd + 1)
+        idxJ = idxI - k
+        d = A[idxI] - B[idxJ]
+        vBar = d.mean(axis=0)
+        cost = np.sum((d - vBar) ** 2) / (length ** 2)
+
+        if cost < bestCost:
+            bestCost = cost
+            bestVBar = vBar
+            bestLength = length
+
+    return bestVBar, bestCost, bestLength
+
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:
+        case 'rigid_vector_dtw':
+          _, lowerJointResampled = lower.resample_uniform(step_mm=RIGID_DTW_STEP_MM)
+          upperJointResampled, _ = upper.resample_uniform(step_mm=RIGID_DTW_STEP_MM)
+          _, cost, length = rigidVectorDTW(lowerJointResampled, upperJointResampled)
+          if length == 0:
+              return INF / 2
+          return cost
         case 'modifdtw':
           l1 = list(upper.lowerJoint)
           l2 = list(lower.upperJoint)
