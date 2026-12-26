@@ -8,34 +8,6 @@ from src.concaveHull import ConcaveHull, getPolygonFromImage
 from src.joint import extractLowerJoint, extractUpperJoint
 import src.utils as utils
 
-def _resamplePolylineUniform(points, step_mm):
-    """Resample a piecewise-linear polyline at points spaced step_mm apart
-    along its arc length (except possibly the last point, snapped to the
-    polyline's end). Plain NumPy interpolation over cumulative arc length,
-    not shapely.segmentize: segmentize only bounds the *maximum* segment
-    length, while rigid_vector_dtw needs index i of two resampled joints to
-    correspond to the same physical distance walked along each curve, i.e.
-    exactly uniform spacing on both sides.
-    """
-    pts = np.asarray(points, dtype=float)
-    if len(pts) < 2:
-        return pts
-
-    segLengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-    cumLength = np.concatenate(([0.0], np.cumsum(segLengths)))
-    totalLength = cumLength[-1]
-    if totalLength <= 0:
-        return pts[:1].copy()
-
-    nSteps = int(np.floor(totalLength / step_mm))
-    sampleDistances = np.arange(nSteps + 1) * step_mm
-    if sampleDistances[-1] < totalLength:
-        sampleDistances = np.append(sampleDistances, totalLength)
-
-    x = np.interp(sampleDistances, cumLength, pts[:, 0])
-    y = np.interp(sampleDistances, cumLength, pts[:, 1])
-    return np.column_stack([x, y])
-
 class PackingPoly:
     def __init__(self, polygon: Polygon):
         if not isinstance(polygon, Polygon):
@@ -45,19 +17,6 @@ class PackingPoly:
         self.lowerJoint = None
         self.upperJoint = None
         self.angle = 0
-
-    def resample_uniform(self, step_mm=1.0):
-        """Resample this piece's joints at a uniform arc-length step,
-        without mutating self.lowerJoint/self.upperJoint (other metrics,
-        e.g. modifdtw/dtw, still need the original point density when the
-        same pair is scored under a different metricType for ablation).
-
-        Returns (resampledLowerJoint, resampledUpperJoint); either is None
-        if that joint hasn't been extracted yet.
-        """
-        resampledLower = _resamplePolylineUniform(self.lowerJoint, step_mm) if self.lowerJoint is not None else None
-        resampledUpper = _resamplePolylineUniform(self.upperJoint, step_mm) if self.upperJoint is not None else None
-        return resampledLower, resampledUpper
 
     def setLowerJoint(self):
         self.lowerJoint = extractLowerJoint(self.polygon)
