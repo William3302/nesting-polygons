@@ -66,3 +66,42 @@ Microbenchmark (200 synthetic joints, 15-60 points each, 2000 repetitions):
 |---|---|---|---|
 | `_jointToXY` alone | 19.46 us/call | 11.16 us/call | ~43% |
 | `computeContactDy` (full) | 72.03 us/call | 60.96 us/call | ~15% |
+
+## 2026-12-26
+
+- `packer.py`: `_jointToXY` no longer resolves a same-x duplicate by nudging the second point forward by `EPS_X`. It now collapses the tie to a single `(x, y)` pair, keeping `max(y)` when the joint is a ceiling (`lower.upperJoint`) and `min(y)` when it's a floor (`upper.lowerJoint`) — passed explicitly via a new `keep` argument. `EPS_X` is gone; there's no duplicate x left to nudge.
+- `packer.py`: `computeContactDy`'s parameters are renamed `ceilingJoint`/`floorJoint` (was `lowerJoint`/`upperJoint`, which named them after *which polygon* they came from, not what role they play — the actual source of the bug below), and it calls `_jointToXY(ceilingJoint, keep='max')` / `_jointToXY(floorJoint, keep='min')`. The local variables `lowerY`/`upperY` are renamed `ceilingY`/`floorY` to match.
+
+### Bug found and fixed
+
+The 2026-12-19 entry above claimed the duplicate-x nudge was "order-independent... since nudging never drops either value", and validated that by checking a single joint's tie, in both insertion orders, against a smooth opposing joint. That check was correct as far as it went, but incomplete: it never tried a duplicate x **in both joints at once**.
+
+When the lower polygon's ceiling and the upper polygon's floor both have a vertical step at the *exact same x*, both got nudged by the same `EPS_X`, landing at the same two x positions (`x` and `x + 1e-6`). Which of the two y's from one joint ends up paired against which of the two y's from the other, at those two positions, then depends only on each array's insertion order — which `joint.py`'s `extractLowerJoint`/`extractUpperJoint` builds by walking the polygon boundary in *opposite* directions, so it is not something that matches up by construction. Reproduced directly: with a ceiling stepping between y=2 and y=6 and a floor stepping between y=1 and y=5 at the same x, the true worst-case overlap is always `max(ceiling) - min(floor) = 6 - 1 = 5`, but the old nudge returned `5.0` for 2 of the 4 step-direction combinations and `1.0` (understating the overlap by 4 units) for the other 2:
+
+| ceiling step | floor step | old nudge (`dy`) | correct (`dy`) |
+|---|---|---|---|
+| up (2→6)   | up (1→5)   | 1.0 (wrong) | 5.0 |
+| up (2→6)   | down (5→1) | 5.0 | 5.0 |
+| down (6→2) | up (1→5)   | 5.0 | 5.0 |
+| down (6→2) | down (5→1) | 1.0 (wrong) | 5.0 |
+
+An understated `dy` means `_getBestTranslation` would stop the upper piece's descent before true contact, letting the two pieces physically overlap without the algorithm noticing — exactly the `NoValidPositioningException` / page-overlap class of bug the rest of the pipeline is trying to avoid.
+
+The fix (collapsing each tie to `max` for the ceiling joint and `min` for the floor joint, instead of nudging by array order) removes the ambiguous pairing altogether: after collapsing, each joint has at most one y per x, so there is nothing left for insertion order to affect.
+
+### Validation
+
+A throwaway `validate_contact_fix.py` script (not committed) checked:
+
+1. Single-joint tie (step up / step down) against a smooth opposing joint — unaffected by the fix, still correct (`dy=2.0` either way), matching the one thing the 2026-12-19 validation did check.
+2. All 4 ceiling-step × floor-step combinations with a coincident tie at the same x — all 4 now give the correct `dy=5.0` (confirmed the old code gives `1.0` for 2 of them by re-running the same script against the pre-fix code via `git stash`).
+3. Three points sharing the same x (a thin "finger" that steps up then down) against a smooth opposing joint — still correct (`dy=2.0`), confirming the chained-duplicate case was never the actual problem; the coincident-tie-in-both-joints case was.
+4. `_jointToXY` directly: confirms a duplicate x collapses to one point, with `y` equal to the max (ceiling) or min (floor) of the tied values.
+5. A no-duplicate case, as a plain regression check.
+
+Full-pack sanity check on `dataset/smallHarryPotter` (same one used in the 2026-12-18 entry), re-run against the fixed code — identical to the previously documented baseline, confirming the fix doesn't change behavior on this dataset's (non-pathological) pieces:
+
+| metric    | area (before/baseline = after) | bounds (before/baseline = after) |
+|-----------|-------------------------------|-----------------------------------|
+| centroid  | 23936.5                        | (0, 0, 186, 208) |
+| modifdtw  | 23177.0                        | (0, 0, 182, 231) |

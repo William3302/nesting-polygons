@@ -117,26 +117,33 @@ class Packer:
 
         return self.pageSize[0] > width and self.pageSize[1] > height or self.pageSize[1] > width and self.pageSize[0] > height
 
-EPS_X = 1e-6
-
-def _jointToXY(joint):
+def _jointToXY(joint, keep):
     # joint points come already sorted by x. A repeated x marks a vertical
-    # face of the polygon; nudging it instead of dropping it (np.unique did)
-    # keeps that near-vertical edge instead of replacing it with a long,
-    # overly pessimistic straight line to the next distinct x. Done in a
-    # single pass over joint instead of two list comprehensions plus a
-    # separate nudge loop.
-    n = len(joint)
-    x = np.empty(n, dtype=float)
-    y = np.empty(n, dtype=float)
-    prevX = -np.inf
-    for i, (px, py) in enumerate(joint):
-        if px <= prevX:
-            px = prevX + EPS_X
-        x[i] = px
-        y[i] = py
-        prevX = px
-    return x, y
+    # face of the polygon, and np.interp needs a strictly increasing x, so
+    # the duplicate has to be resolved to one (x, y) pair. Which of the two
+    # y's is safe to keep depends on the joint's role, not on which point
+    # happens to come first in the array (that order is just an artifact of
+    # which direction extractLowerJoint/extractUpperJoint walked the
+    # polygon boundary in): a ceiling joint (keep='max') must never
+    # understate how high its material reaches at that x, and a floor
+    # joint (keep='min') must never understate how low its material
+    # reaches, or computeContactDy could let the two polygons overlap.
+    # Collapsing the tie outright (instead of nudging it apart by an
+    # epsilon, as before) also removes a real bug: with both joints having
+    # an epsilon-identical duplicate at the same x, the nudge paired
+    # whichever y happened to land first in each array, which for half of
+    # the upper/lower x step-up/step-down combinations paired the wrong
+    # two y's and understated the true overlap (see README Changelog).
+    pick = max if keep == 'max' else min
+    x = []
+    y = []
+    for px, py in joint:
+        if x and px == x[-1]:
+            y[-1] = pick(y[-1], py)
+        else:
+            x.append(px)
+            y.append(py)
+    return np.asarray(x, dtype=float), np.asarray(y, dtype=float)
 
 def _sharedXRange(x1, x2):
     # Both x1/x2 are already sorted, so the x range they share can be found
@@ -154,21 +161,22 @@ def _sharedXRange(x1, x2):
     xs = np.union1d(x1c, x2c)
     return xs if len(xs) > 0 else None
 
-def computeContactDy(lowerJoint, upperJoint):
-    # lowerJoint/upperJoint are piecewise-linear y(x) functions. The first
-    # contact when descending is at the x with the smallest separation
-    # (upperY - lowerY); that minimum of a piecewise-linear function is
-    # attained at one of its breakpoints, so no need to step the piece down
-    # one unit at a time and test polygon.intersects.
-    x1, y1 = _jointToXY(lowerJoint)
-    x2, y2 = _jointToXY(upperJoint)
+def computeContactDy(ceilingJoint, floorJoint):
+    # ceilingJoint (the lower polygon's upperJoint) and floorJoint (the
+    # upper polygon's lowerJoint) are piecewise-linear y(x) functions. The
+    # first contact when descending is at the x with the smallest
+    # separation (floorY - ceilingY); that minimum of a piecewise-linear
+    # function is attained at one of its breakpoints, so no need to step
+    # the piece down one unit at a time and test polygon.intersects.
+    x1, y1 = _jointToXY(ceilingJoint, keep='max')
+    x2, y2 = _jointToXY(floorJoint, keep='min')
     xs = _sharedXRange(x1, x2)
     if xs is None:
         return None
 
-    lowerY = np.interp(xs, x1, y1)
-    upperY = np.interp(xs, x2, y2)
-    gap = float(np.min(upperY - lowerY))
+    ceilingY = np.interp(xs, x1, y1)
+    floorY = np.interp(xs, x2, y2)
+    gap = float(np.min(floorY - ceilingY))
     return -gap
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
