@@ -156,3 +156,60 @@ def plotPage(piece, pagesize, dpi, title='page', figsize=(6, 6), exportFile='', 
     ax.set_xticks([])
     ax.set_yticks([])
     plt.savefig(f'{folder}/{exportFile}', format='svg', bbox_inches=None, dpi=96)
+
+
+def _drawPolyWithJoint(ax, poly, joint, polyColor, fillColor, jointColor, polyLabel, jointLabel):
+    x, y = poly.exterior.xy
+    ax.plot(x, y, color=polyColor, linewidth=1.8, label=polyLabel)
+    ax.fill(x, y, color=fillColor, alpha=0.35)
+    for interior in poly.interiors:
+        ix, iy = interior.xy
+        ax.plot(ix, iy, color=polyColor, linewidth=1.4)
+    if joint is not None and len(joint) > 0:
+        jx, jy = zip(*list(joint))
+        ax.plot(jx, jy, '-o', color=jointColor, linewidth=2.0, markersize=3.5, label=jointLabel)
+
+
+def plotPackVerification(lowerPoly, upperBeforePoly, upperAfterPoly,
+                         lowerUpperJoint, upperBeforeLowerJoint, upperAfterLowerJoint,
+                         title='', exportPath=''):
+    """Plot before/after verification of a pack using distinct harmonious colors for polygons and joints.
+
+    Lower piece: light blue polygon + dark blue upperJoint with point markers.
+    Upper piece: light green polygon + dark green lowerJoint with point markers.
+    """
+    import os
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.5))
+
+    for ax, upperPoly, upperJoint, panelTitle in [
+        (axes[0], upperBeforePoly, upperBeforeLowerJoint, 'Before (adjusted above)'),
+        (axes[1], upperAfterPoly, upperAfterLowerJoint, 'After (analytic contact)'),
+    ]:
+        _drawPolyWithJoint(
+            ax, lowerPoly, lowerUpperJoint,
+            polyColor='#6baed6', fillColor='#deebf7', jointColor='#08519c',
+            polyLabel='lower polygon', jointLabel='lower.upperJoint'
+        )
+        _drawPolyWithJoint(
+            ax, upperPoly, upperJoint,
+            polyColor='#74c476', fillColor='#e5f5e0', jointColor='#006d2c',
+            polyLabel='upper polygon', jointLabel='upper.lowerJoint'
+        )
+        ax.set_title(panelTitle)
+        ax.set_aspect('equal', adjustable='datalim')
+        ax.grid(True, alpha=0.4)
+        ax.legend(fontsize=8, loc='upper right')
+
+    if title:
+        fig.suptitle(title, fontsize=11)
+    fig.tight_layout()
+
+    if exportPath:
+        parent = os.path.dirname(exportPath)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        fig.savefig(exportPath, dpi=150, bbox_inches='tight')
+        plt.close(fig)
+    else:
+        plt.show()
