@@ -105,3 +105,12 @@ Full-pack sanity check on `dataset/smallHarryPotter` (same one used in the 2026-
 |-----------|-------------------------------|-----------------------------------|
 | centroid  | 23936.5                        | (0, 0, 186, 208) |
 | modifdtw  | 23177.0                        | (0, 0, 182, 231) |
+
+## 2026-12-28
+
+- `src/contact.py` & `src/packer.py`: replaced `_jointToXY` + `_sharedXRange` + `np.interp` with an exact $O(n + m)$ two-pointer segment sweep (`computeContactDy`). Collapsing duplicate-`x` points into a single `(x, y)` (even keeping `max`/`min`) distorted vertical faces `a -> b -> c` into diagonal segments on one side of the step (either creating a phantom ramp or cutting off part of the polygon). The new sweep groups each distinct `x` into a station `(x, y_in, y_out, y_ext)`, preserving both incoming/outgoing segment endpoints and checking vertical face extremes at every station — with no `np.interp`, no `np.union1d`, and no binary search.
+- `src/solveParam.py`, `src/utils.py`, `src/packer.py`: added an optional `debugPlotDir` flag to `SolveParam` (disabled by default for speed) and `utils.plotPackVerification`, plotting the lower polygon in light blue + `upperJoint` in dark blue with markers, and the upper polygon in light green + `lowerJoint` in dark green with markers.
+- `BeforeandAfter/contact_dy_explanation.svg`: added an explanatory vector diagram documenting analytic vertical contact and vertical-step preservation.
+- `src/tests/testContactDy.py`: added 10 unit tests covering step-up/step-down vertical faces (left, right, and on-wall contact), floor steps, all 4 coincident-step combinations, 3-point vertical fingers, disjoint/touching ranges, and 150 randomized polylines verified against exact segment-vs-segment brute-force.
+- `scripts/benchmark_vs_othon.py`: added a benchmark script to compare the new analytic sweep directly against Othon's original step-by-step search (commit `0a1b5d2`) on `mediumHarryPotter` and `harryPotter` (pages, bounds/areas, overlap check, and speedup).
+

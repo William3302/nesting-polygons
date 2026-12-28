@@ -2,6 +2,7 @@ import numpy as np
 import copy
 from fastdtw import fastdtw
 
+from src.contact import computeContactDy
 from src.piece import concatenatePiece, Piece, PackingPoly
 from src.solveParam import SolveParam
 import src.utils as utils
@@ -18,13 +19,36 @@ class Packer:
         self.translationMetricType = param.transMetric
         self.rotationMetricType = param.rotMetric
         self.pageSize = param.pageSize
+        self.debugPlotDir = param.debugPlotDir
+        self._packIndex = 0
 
     def pack(self, lowerPiece: "Piece", upperPiece: "Piece"):
-        bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper, _ = self._getBestPose(lowerPiece, upperPiece)  
+        bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper, _ = self._getBestPose(lowerPiece, upperPiece)
         print(bestDthetaLower, bestDthetaUpper, bestDxUpper, bestDyUpper)
         lowerPiece.rotate(bestDthetaLower)
         upperPiece.rotate(bestDthetaUpper)
+
+        if self.debugPlotDir is not None:
+            lowerSnap = PackingPoly(lowerPiece.polygon)
+            lowerSnap.setUpperJoint()
+            upperBefore = PackingPoly(upperPiece.polygon)
+            upperBefore.adjustVertically(lowerSnap)
+            upperBefore.setLowerJoint()
+
         upperPiece.translate(bestDxUpper, bestDyUpper)
+
+        if self.debugPlotDir is not None:
+            upperAfter = PackingPoly(upperPiece.polygon)
+            upperAfter.setLowerJoint()
+            exportPath = f"{self.debugPlotDir}/pack_{self._packIndex:03d}.png"
+            utils.plotPackVerification(
+                lowerSnap.polygon, upperBefore.polygon, upperAfter.polygon,
+                lowerSnap.upperJoint, upperBefore.lowerJoint, upperAfter.lowerJoint,
+                title=f"pack {self._packIndex}: rot=({bestDthetaLower}, {bestDthetaUpper}), dx={bestDxUpper}, dy={bestDyUpper:.2f}",
+                exportPath=exportPath,
+            )
+            self._packIndex += 1
+
         concatenated = concatenatePiece(lowerPiece, upperPiece)
         return concatenated
 
@@ -116,68 +140,6 @@ class Packer:
         height = max(maxyLower, maxyUpper) - min(minyLower, minyUpper)
 
         return self.pageSize[0] > width and self.pageSize[1] > height or self.pageSize[1] > width and self.pageSize[0] > height
-
-def _jointToXY(joint, keep):
-    # joint points come already sorted by x. A repeated x marks a vertical
-    # face of the polygon, and np.interp needs a strictly increasing x, so
-    # the duplicate has to be resolved to one (x, y) pair. Which of the two
-    # y's is safe to keep depends on the joint's role, not on which point
-    # happens to come first in the array (that order is just an artifact of
-    # which direction extractLowerJoint/extractUpperJoint walked the
-    # polygon boundary in): a ceiling joint (keep='max') must never
-    # understate how high its material reaches at that x, and a floor
-    # joint (keep='min') must never understate how low its material
-    # reaches, or computeContactDy could let the two polygons overlap.
-    # Collapsing the tie outright (instead of nudging it apart by an
-    # epsilon, as before) also removes a real bug: with both joints having
-    # an epsilon-identical duplicate at the same x, the nudge paired
-    # whichever y happened to land first in each array, which for half of
-    # the upper/lower x step-up/step-down combinations paired the wrong
-    # two y's and understated the true overlap (see README Changelog).
-    pick = max if keep == 'max' else min
-    x = []
-    y = []
-    for px, py in joint:
-        if x and px == x[-1]:
-            y[-1] = pick(y[-1], py)
-        else:
-            x.append(px)
-            y.append(py)
-    return np.asarray(x, dtype=float), np.asarray(y, dtype=float)
-
-def _sharedXRange(x1, x2):
-    # Both x1/x2 are already sorted, so the x range they share can be found
-    # in O(1), and each can be clipped to it with a binary search instead of
-    # a full boolean mask. Clipping before the union keeps np.union1d's sort
-    # over just the shared range instead of each array's full span.
-    if len(x1) < 2 or len(x2) < 2:
-        return None
-    lo = x1[0] if x1[0] > x2[0] else x2[0]
-    hi = x1[-1] if x1[-1] < x2[-1] else x2[-1]
-    if lo > hi:
-        return None
-    x1c = x1[np.searchsorted(x1, lo):np.searchsorted(x1, hi, side='right')]
-    x2c = x2[np.searchsorted(x2, lo):np.searchsorted(x2, hi, side='right')]
-    xs = np.union1d(x1c, x2c)
-    return xs if len(xs) > 0 else None
-
-def computeContactDy(ceilingJoint, floorJoint):
-    # ceilingJoint (the lower polygon's upperJoint) and floorJoint (the
-    # upper polygon's lowerJoint) are piecewise-linear y(x) functions. The
-    # first contact when descending is at the x with the smallest
-    # separation (floorY - ceilingY); that minimum of a piecewise-linear
-    # function is attained at one of its breakpoints, so no need to step
-    # the piece down one unit at a time and test polygon.intersects.
-    x1, y1 = _jointToXY(ceilingJoint, keep='max')
-    x2, y2 = _jointToXY(floorJoint, keep='min')
-    xs = _sharedXRange(x1, x2)
-    if xs is None:
-        return None
-
-    ceilingY = np.interp(xs, x1, y1)
-    floorY = np.interp(xs, x2, y2)
-    gap = float(np.min(floorY - ceilingY))
-    return -gap
 
 def computeMetric(lower: "PackingPoly", upper: "PackingPoly", metricType: str):
     match metricType:

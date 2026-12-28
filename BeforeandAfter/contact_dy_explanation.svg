@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="960" height="400" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="480" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2937">
+    Cálculo Analítico do Contato Vertical (computeContactDy) e Tratamento de Degraus Verticais
+  </text>
+
+  <!-- ==================== PANEL 1: Analytic Contact ==================== -->
+  <g transform="translate(30, 50)">
+    <rect x="0" y="0" width="435" height="325" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>
+    <text x="217" y="24" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">
+      (a) Contato exato na faixa compartilhada [lo, hi]
+    </text>
+
+    <!-- Shared x-range shading -->
+    <rect x="115" y="45" width="215" height="230" fill="#fef3c7" opacity="0.45"/>
+    <line x1="115" y1="45" x2="115" y2="275" stroke="#d97706" stroke-dasharray="4,3" stroke-width="1.2"/>
+    <line x1="330" y1="45" x2="330" y2="275" stroke="#d97706" stroke-dasharray="4,3" stroke-width="1.2"/>
+    <text x="115" y="290" text-anchor="middle" font-size="11" fill="#b45309">lo</text>
+    <text x="330" y="290" text-anchor="middle" font-size="11" fill="#b45309">hi</text>
+
+    <!-- Lower polygon (light blue contour + soft fill) -->
+    <polygon points="45,255 45,215 115,190 190,155 245,195 330,175 385,205 385,255"
+             fill="#deebf7" fill-opacity="0.65" stroke="#6baed6" stroke-width="2"/>
+    <!-- Lower upperJoint (dark blue + markers) -->
+    <polyline points="45,215 115,190 190,155 245,195 330,175 385,205"
+              fill="none" stroke="#08519c" stroke-width="2.6"/>
+    <g fill="#08519c">
+      <circle cx="45" cy="215" r="3.5"/>
+      <circle cx="115" cy="190" r="3.5"/>
+      <circle cx="190" cy="155" r="4"/>
+      <circle cx="245" cy="195" r="3.5"/>
+      <circle cx="330" cy="175" r="3.5"/>
+      <circle cx="385" cy="205" r="3.5"/>
+    </g>
+
+    <!-- Upper polygon (light green contour + soft fill) -->
+    <polygon points="115,58 330,58 330,98 250,122 190,108 115,118"
+             fill="#e5f5e0" fill-opacity="0.65" stroke="#74c476" stroke-width="2"/>
+    <!-- Upper lowerJoint (dark green + markers) -->
+    <polyline points="115,118 190,108 250,122 330,98"
+              fill="none" stroke="#006d2c" stroke-width="2.6"/>
+    <g fill="#006d2c">
+      <circle cx="115" cy="118" r="3.5"/>
+      <circle cx="190" cy="108" r="4"/>
+      <circle cx="250" cy="122" r="3.5"/>
+      <circle cx="330" cy="98" r="3.5"/>
+    </g>
+
+    <!-- Vertical gap arrows at breakpoints -->
+    <line x1="115" y1="122" x2="115" y2="186" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="3,2"/>
+    <line x1="250" y1="126" x2="250" y2="190" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="3,2"/>
+    <!-- Minimum gap highlighted in red -->
+    <line x1="190" y1="112" x2="190" y2="151" stroke="#dc2626" stroke-width="2.5"/>
+    <polygon points="190,154 186,145 194,145" fill="#dc2626"/>
+    <polygon points="190,109 186,118 194,118" fill="#dc2626"/>
+    <text x="197" y="137" font-size="11" font-weight="bold" fill="#dc2626">min gap (dy = -gap)</text>
+
+    <!-- Legend -->
+    <g transform="translate(16, 298)" font-size="10.5">
+      <line x1="0" y1="6" x2="18" y2="6" stroke="#6baed6" stroke-width="2"/>
+      <text x="23" y="10" fill="#374151">polígono inf.</text>
+      <line x1="100" y1="6" x2="118" y2="6" stroke="#08519c" stroke-width="2.5"/>
+      <circle cx="109" cy="6" r="3" fill="#08519c"/>
+      <text x="123" y="10" fill="#374151">upperJoint</text>
+      <line x1="198" y1="6" x2="216" y2="6" stroke="#74c476" stroke-width="2"/>
+      <text x="221" y="10" fill="#374151">polígono sup.</text>
+      <line x1="305" y1="6" x2="323" y2="6" stroke="#006d2c" stroke-width="2.5"/>
+      <circle cx="314" cy="6" r="3" fill="#006d2c"/>
+      <text x="328" y="10" fill="#374151">lowerJoint</text>
+    </g>
+  </g>
+
+  <!-- ==================== PANEL 2: Vertical Step Preservation ==================== -->
+  <g transform="translate(490, 50)">
+    <rect x="0" y="0" width="440" height="325" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>
+    <text x="220" y="24" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">
+      (b) Por que preservar (y_in, y_out, y_ext) em degraus verticais
+    </text>
+
+    <!-- Wrong diagonal if 'a' is dropped (phantom ramp on left) -->
+    <line x1="55" y1="215" x2="210" y2="115" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4"/>
+    <text x="125" y="147" text-anchor="middle" font-size="10.5" fill="#b45309">eliminar a → rampa fantasma</text>
+
+    <!-- Wrong diagonal if 'b' is dropped (cut corner on right -> overlap!) -->
+    <line x1="210" y1="215" x2="375" y2="115" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>
+    <text x="315" y="182" text-anchor="middle" font-size="10.5" fill="#dc2626">eliminar b → corta o polígono</text>
+
+    <!-- Exact vertical step polygon -->
+    <polygon points="55,255 55,215 210,215 210,115 375,115 375,255"
+             fill="#deebf7" fill-opacity="0.55" stroke="#6baed6" stroke-width="2"/>
+    <!-- Exact ceiling joint -->
+    <polyline points="55,215 210,215 210,115 375,115"
+              fill="none" stroke="#08519c" stroke-width="3"/>
+    <circle cx="55" cy="215" r="4" fill="#08519c"/>
+    <circle cx="210" cy="215" r="4.5" fill="#08519c"/>
+    <circle cx="210" cy="115" r="4.5" fill="#08519c"/>
+    <circle cx="375" cy="115" r="4" fill="#08519c"/>
+
+    <!-- Labels a, b, c -->
+    <text x="200" y="233" text-anchor="end" font-size="12" font-weight="bold" fill="#08519c">a = (x₀, y_in)</text>
+    <text x="202" y="106" text-anchor="end" font-size="12" font-weight="bold" fill="#08519c">b = (x₀, y_out = y_ext)</text>
+    <text x="375" y="106" text-anchor="middle" font-size="12" font-weight="bold" fill="#08519c">c</text>
+
+    <!-- Tooth on left showing exact landing -->
+    <polygon points="105,65 155,65 155,80 130,95 105,80"
+             fill="#e5f5e0" fill-opacity="0.7" stroke="#74c476" stroke-width="1.8"/>
+    <polyline points="105,80 130,95 155,80" fill="none" stroke="#006d2c" stroke-width="2.4"/>
+    <line x1="130" y1="98" x2="130" y2="211" stroke="#006d2c" stroke-width="1.8" stroke-dasharray="3,2"/>
+    <polygon points="130,214 126,205 134,205" fill="#006d2c"/>
+
+    <!-- Explanation footer -->
+    <text x="220" y="280" text-anchor="middle" font-size="11" fill="#374151">
+      Varredura O(n+m) com dois ponteiros: segmentos [x_k, x_{k+1}] usam y_out → y_in,
+    </text>
+    <text x="220" y="297" text-anchor="middle" font-size="11" fill="#374151">
+      e cada estação x_k verifica também y_ext (máx no teto, mín no piso).
+    </text>
+  </g>
+</svg>
